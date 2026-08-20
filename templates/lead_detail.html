@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+{% block title %}Lead Detail · {{ app_name }}{% endblock %}
+{% block page_title %}Lead Details{% endblock %}
+{% block content %}
+
+<div id="lead-header" class="card mb-16"><div class="loading">Loading lead...</div></div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-title">Contact Information</div>
+    <dl class="kv-list" id="contact-info"></dl>
+  </div>
+  <div class="card">
+    <div class="card-title">Company Information</div>
+    <dl class="kv-list" id="company-info"></dl>
+  </div>
+</div>
+
+<div class="card mt-16">
+  <div class="card-title">AI Actions</div>
+  <div class="pill-group">
+    <button class="btn btn-secondary btn-sm" id="btn-analyse">Analyse with AI</button>
+    <button class="btn btn-secondary btn-sm" id="btn-outreach">Generate Outreach</button>
+    <button class="btn btn-secondary btn-sm" id="btn-followup">Generate Follow-up</button>
+    <button class="btn btn-secondary btn-sm" id="btn-summary">Summarize History</button>
+    <button class="btn btn-secondary btn-sm" id="btn-next-action">Suggest Next Action</button>
+    <button class="btn btn-secondary btn-sm" id="btn-score">Score Lead</button>
+    <button class="btn" id="btn-run-workflow">Run Lead Workflow</button>
+  </div>
+  <div id="ai-action-result" class="mt-16"></div>
+</div>
+
+<div class="grid grid-2 mt-16">
+  <div class="card">
+    <div class="flex-between mb-16"><div class="card-title" style="margin:0">Notes</div></div>
+    <div id="lead-notes" class="text-dim text-sm"></div>
+  </div>
+  <div class="card">
+    <div class="flex-between mb-16"><div class="card-title" style="margin:0">Tags</div></div>
+    <div id="lead-tags"></div>
+  </div>
+</div>
+
+<div class="card mt-16">
+  <div class="flex-between mb-16">
+    <div class="card-title" style="margin:0">Interactions</div>
+    <button class="btn btn-secondary btn-sm" id="btn-add-interaction">+ Log Interaction</button>
+  </div>
+  <div id="interactions-list"><div class="loading">Loading...</div></div>
+</div>
+
+<div class="card mt-16">
+  <div class="flex-between mb-16">
+    <div class="card-title" style="margin:0">Tasks</div>
+    <button class="btn btn-secondary btn-sm" id="btn-add-task">+ Add Task</button>
+  </div>
+  <div id="tasks-list"><div class="loading">Loading...</div></div>
+</div>
+
+<div class="card mt-16">
+  <div class="card-title">AI Analysis History</div>
+  <div id="analysis-history"><div class="loading">Loading...</div></div>
+</div>
+
+<div class="card mt-16">
+  <div class="card-title">Workflow History</div>
+  <div id="workflow-history"><div class="loading">Loading...</div></div>
+</div>
+
+<!-- Interaction modal -->
+<div class="modal-backdrop hidden" id="interaction-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Log Interaction</div>
+      <button class="modal-close" onclick="document.getElementById('interaction-modal').classList.add('hidden')">&times;</button>
+    </div>
+    <form id="interaction-form">
+      <div class="field">
+        <label>Type</label>
+        <select id="i-type"><option>Email</option><option>Phone</option><option>Meeting</option><option>LinkedIn</option><option selected>Note</option><option>Other</option></select>
+      </div>
+      <div class="field"><label>Content</label><textarea id="i-content" required></textarea></div>
+      <div class="flex-gap" style="justify-content:flex-end">
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('interaction-modal').classList.add('hidden')">Cancel</button>
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Task modal -->
+<div class="modal-backdrop hidden" id="task-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add Task</div>
+      <button class="modal-close" onclick="document.getElementById('task-modal').classList.add('hidden')">&times;</button>
+    </div>
+    <form id="task-form">
+      <div class="field"><label>Title</label><input type="text" id="t-title" required /></div>
+      <div class="form-row">
+        <div class="field"><label>Type</label>
+          <select id="t-type"><option>Follow-up</option><option>Call</option><option>Email</option><option>Research</option><option>Meeting</option><option>Other</option></select>
+        </div>
+        <div class="field"><label>Due Date</label><input type="date" id="t-due" /></div>
+      </div>
+      <div class="field"><label>Description</label><textarea id="t-description"></textarea></div>
+      <div class="flex-gap" style="justify-content:flex-end">
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('task-modal').classList.add('hidden')">Cancel</button>
+        <button type="submit" class="btn">Save Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+const LEAD_ID = {{ lead_id }};
+let currentLead = null;
+
+async function loadLead() {
+  try {
+    currentLead = await LP.api(`/api/leads/${LEAD_ID}`);
+    renderHeader(currentLead);
+    renderContactInfo(currentLead);
+    renderCompanyInfo(currentLead);
+    document.getElementById("lead-notes").textContent = currentLead.notes || "No notes recorded.";
+    document.getElementById("lead-tags").innerHTML = (currentLead.tags || "")
+      .split(",").map(t => t.trim()).filter(Boolean)
+      .map(t => `<span class="chip">${LP.escapeHtml(t)}</span>`).join("") || '<span class="text-faint text-sm">No tags</span>';
+  } catch (err) {
+    document.getElementById("lead-header").innerHTML = `<div class="empty-state">Lead not found.</div>`;
+    return;
+  }
+  loadInteractions();
+  loadTasks();
+  loadAnalyses();
+  loadWorkflowHistory();
+}
+
+function renderHeader(l) {
+  document.getElementById("lead-header").innerHTML = `
+    <div class="flex-between">
+      <div>
+        <div style="font-size:20px;font-weight:700">${LP.escapeHtml(l.full_name || l.first_name)}</div>
+        <div class="text-dim text-sm mt-8">${LP.escapeHtml(l.job_title)} ${l.job_title && l.company ? "at" : ""} ${LP.escapeHtml(l.company)}</div>
+      </div>
+      <div class="flex-gap">
+        ${LP.statusBadge(l.status)} ${LP.priorityBadge(l.priority)} ${LP.classificationBadge(l.classification)}
+        <span class="badge badge-neutral">Score: ${l.score}</span>
+      </div>
+    </div>
+  `;
+}
+
+function kv(pairs) {
+  return pairs.map(([k, v]) => `<dt>${k}</dt><dd>${LP.escapeHtml(v || "-")}</dd>`).join("");
+}
+
+function renderContactInfo(l) {
+  document.getElementById("contact-info").innerHTML = kv([
+    ["Email", l.email], ["Phone", l.phone], ["Location", l.location],
+  ]);
+}
+function renderCompanyInfo(l) {
+  document.getElementById("company-info").innerHTML = kv([
+    ["Company", l.company], ["Industry", l.industry], ["Company Size", l.company_size],
+    ["Website", l.website], ["Source", l.source],
+  ]);
+}
+
+/* ---------------- Interactions ---------------- */
+async function loadInteractions() {
+  try {
+    const items = await LP.api(`/api/leads/${LEAD_ID}/interactions`);
+    const el = document.getElementById("interactions-list");
+    if (!items.length) { el.innerHTML = '<div class="empty-state">No interactions logged yet.</div>'; return; }
+    el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Type</th><th class="wrap">Content</th><th>When</th></tr></thead><tbody>
+      ${items.map(i => `<tr><td><span class="badge badge-neutral">${LP.escapeHtml(i.interaction_type)}</span></td><td class="wrap">${LP.escapeHtml(i.content)}</td><td>${LP.formatDateTime(i.created_at)}</td></tr>`).join("")}
+    </tbody></table></div>`;
+  } catch (err) { /* ignore */ }
+}
+
+document.getElementById("btn-add-interaction").addEventListener("click", () => {
+  document.getElementById("interaction-form").reset();
+  document.getElementById("interaction-modal").classList.remove("hidden");
+});
+document.getElementById("interaction-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await LP.api("/api/interactions", { method: "POST", body: JSON.stringify({
+      lead_id: LEAD_ID,
+      interaction_type: document.getElementById("i-type").value,
+      content: document.getElementById("i-content").value,
+    })});
+    document.getElementById("interaction-modal").classList.add("hidden");
+    LP.showAlert("Interaction logged.", "success");
+    loadInteractions();
+    loadLead();
+  } catch (err) { LP.showAlert("Could not save interaction: " + err.message, "error"); }
+});
+
+/* ---------------- Tasks ---------------- */
+async function loadTasks() {
+  try {
+    const items = await LP.api(`/api/leads/${LEAD_ID}/tasks`);
+    const el = document.getElementById("tasks-list");
+    if (!items.length) { el.innerHTML = '<div class="empty-state">No tasks yet.</div>'; return; }
+    el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Title</th><th>Type</th><th>Due</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+      ${items.map(t => `<tr>
+        <td>${LP.escapeHtml(t.title)}</td>
+        <td>${LP.escapeHtml(t.task_type)}</td>
+        <td>${LP.formatDate(t.due_date)}</td>
+        <td><span class="badge ${t.status === "Completed" ? "badge-success" : "badge-neutral"}">${LP.escapeHtml(t.status)}</span></td>
+        <td>${t.status !== "Completed" ? `<button class="btn btn-ghost btn-sm" onclick="completeTask(${t.id})">Mark Complete</button>` : ""}</td>
+      </tr>`).join("")}
+    </tbody></table></div>`;
+  } catch (err) { /* ignore */ }
+}
+
+async function completeTask(id) {
+  try {
+    await LP.api(`/api/tasks/${id}`, { method: "PUT", body: JSON.stringify({ status: "Completed" }) });
+    loadTasks();
+  } catch (err) { LP.showAlert("Could not update task: " + err.message, "error"); }
+}
+
+document.getElementById("btn-add-task").addEventListener("click", () => {
+  document.getElementById("task-form").reset();
+  document.getElementById("task-modal").classList.remove("hidden");
+});
+document.getElementById("task-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const due = document.getElementById("t-due").value;
+  try {
+    await LP.api("/api/tasks", { method: "POST", body: JSON.stringify({
+      lead_id: LEAD_ID,
+      title: document.getElementById("t-title").value,
+      task_type: document.getElementById("t-type").value,
+      due_date: due ? new Date(due).toISOString() : null,
+      description: document.getElementById("t-description").value,
+    })});
+    document.getElementById("task-modal").classList.add("hidden");
+    LP.showAlert("Task created.", "success");
+    loadTasks();
+  } catch (err) { LP.showAlert("Could not save task: " + err.message, "error"); }
+});
+
+/* ---------------- AI actions ---------------- */
+function renderAIResult(analysisType, result) {
+  const box = document.getElementById("ai-action-result");
+  if (!result.success) {
+    box.innerHTML = `<div class="alert alert-error">${LP.escapeHtml(result.error || "AI request failed.")}</div>`;
+    return;
+  }
+  let body = "";
+  const d = result.result;
+  if (typeof d === "string") {
+    body = LP.escapeHtml(d);
+  } else if (d.message) {
+    body = (d.subject ? `Subject: ${LP.escapeHtml(d.subject)}\n\n` : "") + LP.escapeHtml(d.message);
+  } else {
+    body = LP.escapeHtml(JSON.stringify(d, null, 2));
+  }
+  box.innerHTML = `
+    <div class="alert alert-info">AI Provider Used: <strong>${LP.escapeHtml(result.provider_used || "unknown")}</strong></div>
+    <div class="result-box">${body}</div>
+  `;
+}
+
+async function runAIAction(endpoint, analysisType, extra = {}) {
+  document.getElementById("ai-action-result").innerHTML = '<div class="loading"><span class="spinner"></span> Processing with AI...</div>';
+  try {
+    const result = await LP.api(`/api/leads/${LEAD_ID}/${endpoint}`, {
+      method: "POST",
+      body: JSON.stringify(Object.assign({ provider: "auto" }, extra)),
+    });
+    renderAIResult(analysisType, result);
+    loadAnalyses();
+    loadLead();
+  } catch (err) {
+    document.getElementById("ai-action-result").innerHTML = `<div class="alert alert-error">${LP.escapeHtml(err.message)}</div>`;
+  }
+}
+
+document.getElementById("btn-analyse").addEventListener("click", () => runAIAction("analyse", "full_analysis"));
+document.getElementById("btn-outreach").addEventListener("click", () => runAIAction("outreach", "outreach"));
+document.getElementById("btn-followup").addEventListener("click", () => runAIAction("followup", "followup"));
+document.getElementById("btn-summary").addEventListener("click", () => runAIAction("summary", "summary"));
+document.getElementById("btn-next-action").addEventListener("click", () => runAIAction("next-action", "next_action"));
+document.getElementById("btn-score").addEventListener("click", () => runAIAction("score", "score"));
+
+document.getElementById("btn-run-workflow").addEventListener("click", async () => {
+  document.getElementById("ai-action-result").innerHTML = '<div class="loading"><span class="spinner"></span> Running workflow...</div>';
+  try {
+    const workflows = await LP.api("/api/workflows");
+    const target = workflows.find(w => w.trigger_type === "lead_created") || workflows[0];
+    if (!target) { throw new Error("No workflows are configured."); }
+    const run = await LP.api(`/api/workflows/${target.id}/run`, { method: "POST", body: JSON.stringify({ lead_id: LEAD_ID }) });
+    document.getElementById("ai-action-result").innerHTML = `
+      <div class="alert ${run.status === "Completed" ? "alert-success" : "alert-error"}">Workflow "${LP.escapeHtml(target.name)}" run status: ${run.status}</div>
+      <div class="result-box">${LP.escapeHtml(JSON.stringify(run.result, null, 2))}</div>
+    `;
+    loadWorkflowHistory();
+    loadLead();
+  } catch (err) {
+    document.getElementById("ai-action-result").innerHTML = `<div class="alert alert-error">${LP.escapeHtml(err.message)}</div>`;
+  }
+});
+
+/* ---------------- AI Analysis history ---------------- */
+async function loadAnalyses() {
+  try {
+    const items = await LP.api(`/api/leads/${LEAD_ID}/analyses`);
+    const el = document.getElementById("analysis-history");
+    if (!items.length) { el.innerHTML = '<div class="empty-state">No AI analyses run yet.</div>'; return; }
+    el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Type</th><th>Provider</th><th>Score</th><th>When</th></tr></thead><tbody>
+      ${items.map(a => `<tr>
+        <td>${LP.escapeHtml(a.analysis_type)}</td>
+        <td><span class="provider-tag">${LP.escapeHtml(a.provider)}</span></td>
+        <td>${a.score !== null && a.score !== undefined ? a.score : "-"}</td>
+        <td>${LP.formatDateTime(a.created_at)}</td>
+      </tr>`).join("")}
+    </tbody></table></div>`;
+  } catch (err) { /* ignore */ }
+}
+
+/* ---------------- Workflow history ---------------- */
+async function loadWorkflowHistory() {
+  try {
+    const items = await LP.api(`/api/leads/${LEAD_ID}/workflow-runs`);
+    const el = document.getElementById("workflow-history");
+    if (!items.length) { el.innerHTML = '<div class="empty-state">No workflow runs for this lead yet.</div>'; return; }
+    el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Workflow ID</th><th>Status</th><th>Started</th><th>Completed</th></tr></thead><tbody>
+      ${items.map(r => `<tr>
+        <td>#${r.workflow_id}</td>
+        <td><span class="badge ${r.status === "Completed" ? "badge-success" : r.status === "Failed" ? "badge-danger" : "badge-neutral"}">${LP.escapeHtml(r.status)}</span></td>
+        <td>${LP.formatDateTime(r.started_at)}</td>
+        <td>${LP.formatDateTime(r.completed_at)}</td>
+      </tr>`).join("")}
+    </tbody></table></div>`;
+  } catch (err) { /* ignore */ }
+}
+
+loadLead();
+</script>
+{% endblock %}

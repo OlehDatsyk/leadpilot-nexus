@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Interactions · {{ app_name }}{% endblock %}
+{% block page_title %}Interaction History{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-title">All Interactions</div>
+  <div id="interactions-tbody"><div class="loading">Loading...</div></div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadAllInteractions() {
+  const el = document.getElementById("interactions-tbody");
+  try {
+    const items = await LP.api("/api/interactions");
+    if (!items.length) {
+      el.innerHTML = '<div class="empty-state">No interactions logged yet. Open a lead to log one.</div>';
+      return;
+    }
+    el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Lead</th><th>Type</th><th class="wrap">Content</th><th>When</th></tr></thead><tbody>
+      ${items.map(i => `<tr>
+        <td><a href="/leads/${i.lead_id}">Lead #${i.lead_id}</a></td>
+        <td><span class="badge badge-neutral">${LP.escapeHtml(i.interaction_type)}</span></td>
+        <td class="wrap">${LP.escapeHtml(i.content)}</td>
+        <td>${LP.formatDateTime(i.created_at)}</td>
+      </tr>`).join("")}
+    </tbody></table></div>`;
+  } catch (err) {
+    el.innerHTML = `<div class="empty-state">Could not load interactions: ${LP.escapeHtml(err.message)}</div>`;
+  }
+}
+loadAllInteractions();
+</script>
+{% endblock %}

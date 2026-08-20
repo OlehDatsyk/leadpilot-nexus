@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Leads · {{ app_name }}{% endblock %}
+{% block page_title %}Leads{% endblock %}
+{% block content %}
+
+<div class="section-header">
+  <div class="flex-gap" style="flex:1">
+    <input type="text" id="search-input" placeholder="Search leads by name, company, email..." style="max-width:320px" />
+    <select id="filter-status" style="max-width:150px">
+      <option value="">All Statuses</option>
+      <option>New</option><option>Contacted</option><option>Engaged</option><option>Qualified</option>
+      <option>Proposal</option><option>Won</option><option>Lost</option><option>Inactive</option>
+    </select>
+    <select id="filter-priority" style="max-width:130px">
+      <option value="">All Priorities</option>
+      <option>Low</option><option>Medium</option><option>High</option>
+    </select>
+    <select id="filter-classification" style="max-width:140px">
+      <option value="">All Scores</option>
+      <option>Cold</option><option>Warm</option><option>Hot</option>
+    </select>
+  </div>
+  <div class="flex-gap">
+    <button class="btn btn-secondary btn-sm" id="btn-export">Export CSV</button>
+    <button class="btn btn-secondary btn-sm" id="btn-import">Import CSV</button>
+    <button class="btn btn-sm" id="btn-add-lead">+ Add Lead</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th><th>Company</th><th>Position</th><th>Status</th><th>Priority</th>
+          <th>Score</th><th>Source</th><th>Last Contact</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="leads-tbody">
+        <tr><td colspan="9" class="loading">Loading leads...</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pagination">
+    <span class="text-dim text-sm" id="page-info"></span>
+    <button class="btn btn-ghost btn-sm" id="btn-prev-page">Prev</button>
+    <button class="btn btn-ghost btn-sm" id="btn-next-page">Next</button>
+  </div>
+</div>
+
+<!-- Add / Edit Lead Modal -->
+<div class="modal-backdrop hidden" id="lead-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="lead-modal-title">Add Lead</div>
+      <button class="modal-close" id="lead-modal-close">&times;</button>
+    </div>
+    <form id="lead-form">
+      <input type="hidden" id="lead-id" />
+      <div class="form-row">
+        <div class="field"><label>First Name *</label><input type="text" id="f-first-name" required /></div>
+        <div class="field"><label>Last Name</label><input type="text" id="f-last-name" /></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>Email</label><input type="email" id="f-email" /></div>
+        <div class="field"><label>Phone</label><input type="text" id="f-phone" /></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>Job Title</label><input type="text" id="f-job-title" /></div>
+        <div class="field"><label>Company</label><input type="text" id="f-company" /></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>Industry</label><input type="text" id="f-industry" /></div>
+        <div class="field"><label>Company Size</label><input type="text" id="f-company-size" placeholder="e.g. 50-200" /></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>Location</label><input type="text" id="f-location" /></div>
+        <div class="field"><label>Website</label><input type="text" id="f-website" /></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>Source</label><input type="text" id="f-source" placeholder="Manual" /></div>
+        <div class="field"><label>Status</label>
+          <select id="f-status">
+            <option>New</option><option>Contacted</option><option>Engaged</option><option>Qualified</option>
+            <option>Proposal</option><option>Won</option><option>Lost</option><option>Inactive</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>Priority</label>
+          <select id="f-priority"><option>Low</option><option selected>Medium</option><option>High</option></select>
+        </div>
+        <div class="field"><label>Tags (comma separated)</label><input type="text" id="f-tags" /></div>
+      </div>
+      <div class="field"><label>Notes</label><textarea id="f-notes"></textarea></div>
+      <div class="flex-gap" style="justify-content:flex-end">
+        <button type="button" class="btn btn-ghost" id="lead-cancel-btn">Cancel</button>
+        <button type="submit" class="btn">Save Lead</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- CSV Import Modal -->
+<div class="modal-backdrop hidden" id="import-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Import Leads from CSV</div>
+      <button class="modal-close" id="import-modal-close">&times;</button>
+    </div>
+    <p class="text-dim text-sm">Expected columns: first_name, last_name, email, phone, job_title, company, industry, company_size, location, website, source, notes</p>
+    <input type="file" id="csv-file-input" accept=".csv" class="mt-16" />
+    <div id="import-result" class="mt-16"></div>
+    <div class="flex-gap mt-16" style="justify-content:flex-end">
+      <button class="btn btn-ghost" id="import-cancel-btn">Close</button>
+      <button class="btn" id="import-submit-btn">Upload & Import</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/leads.js"></script>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Tasks · {{ app_name }}{% endblock %}
+{% block page_title %}Tasks{% endblock %}
+{% block content %}
+
+<div class="section-header">
+  <div class="pill-group" id="status-filter">
+    <button class="pill active" data-status="">All</button>
+    <button class="pill" data-status="Pending">Pending</button>
+    <button class="pill" data-status="In Progress">In Progress</button>
+    <button class="pill" data-status="Completed">Completed</button>
+  </div>
+  <button class="btn" id="btn-add-task">+ Add Task</button>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Title</th><th>Lead</th><th>Type</th><th>Due Date</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody id="tasks-tbody"><tr><td colspan="6" class="loading">Loading tasks...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="task-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add Task</div>
+      <button class="modal-close" id="task-modal-close">&times;</button>
+    </div>
+    <form id="task-form">
+      <div class="field"><label>Title</label><input type="text" id="t-title" required /></div>
+      <div class="field"><label>Lead (optional)</label><select id="t-lead"><option value="">- None -</option></select></div>
+      <div class="form-row">
+        <div class="field"><label>Type</label>
+          <select id="t-type"><option>Follow-up</option><option>Call</option><option>Email</option><option>Research</option><option>Meeting</option><option>Other</option></select>
+        </div>
+        <div class="field"><label>Due Date</label><input type="date" id="t-due" /></div>
+      </div>
+      <div class="field"><label>Description</label><textarea id="t-description"></textarea></div>
+      <div class="flex-gap" style="justify-content:flex-end">
+        <button type="button" class="btn btn-ghost" id="task-cancel-btn">Cancel</button>
+        <button type="submit" class="btn">Save Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+let taskStatusFilter = "";
+
+async function loadTasks() {
+  const tbody = document.getElementById("tasks-tbody");
+  tbody.innerHTML = '<tr><td colspan="6" class="loading"><span class="spinner"></span> Loading...</td></tr>';
+  try {
+    const params = new URLSearchParams();
+    if (taskStatusFilter) params.set("status", taskStatusFilter);
+    const items = await LP.api("/api/tasks?" + params.toString());
+    if (!items.length) {
+      tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state">No tasks found.</div></td></tr>';
+      return;
+    }
+    tbody.innerHTML = items.map(t => `
+      <tr>
+        <td>${LP.escapeHtml(t.title)}</td>
+        <td>${t.lead_id ? `<a href="/leads/${t.lead_id}">Lead #${t.lead_id}</a>` : "-"}</td>
+        <td>${LP.escapeHtml(t.task_type)}</td>
+        <td>${LP.formatDate(t.due_date)}</td>
+        <td><span class="badge ${t.status === "Completed" ? "badge-success" : t.status === "In Progress" ? "badge-warm" : "badge-neutral"}">${LP.escapeHtml(t.status)}</span></td>
+        <td>
+          ${t.status !== "Completed" ? `<button class="btn btn-ghost btn-sm" onclick="setTaskStatus(${t.id}, 'In Progress')">In Progress</button>
+          <button class="btn btn-ghost btn-sm" onclick="setTaskStatus(${t.id}, 'Completed')">Complete</button>` : '<span class="text-faint text-sm">Done</span>'}
+        </td>
+      </tr>`).join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state">Could not load tasks: ${LP.escapeHtml(err.message)}</div></td></tr>`;
+  }
+}
+
+async function setTaskStatus(id, status) {
+  try {
+    await LP.api(`/api/tasks/${id}`, { method: "PUT", body: JSON.stringify({ status }) });
+    loadTasks();
+  } catch (err) { LP.showAlert("Could not update task: " + err.message, "error"); }
+}
+
+document.querySelectorAll("#status-filter .pill").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#status-filter .pill").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    taskStatusFilter = btn.dataset.status;
+    loadTasks();
+  });
+});
+
+const taskModal = document.getElementById("task-modal");
+document.getElementById("btn-add-task").addEventListener("click", async () => {
+  document.getElementById("task-form").reset();
+  try {
+    const data = await LP.api("/api/leads?page_size=200");
+    document.getElementById("t-lead").innerHTML = '<option value="">- None -</option>' +
+      data.items.map(l => `<option value="${l.id}">${LP.escapeHtml(l.full_name)}</option>`).join("");
+  } catch (err) { /* ignore */ }
+  taskModal.classList.remove("hidden");
+});
+document.getElementById("task-modal-close").addEventListener("click", () => taskModal.classList.add("hidden"));
+document.getElementById("task-cancel-btn").addEventListener("click", () => taskModal.classList.add("hidden"));
+
+document.getElementById("task-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const due = document.getElementById("t-due").value;
+  const leadId = document.getElementById("t-lead").value;
+  try {
+    await LP.api("/api/tasks", { method: "POST", body: JSON.stringify({
+      lead_id: leadId ? parseInt(leadId, 10) : null,
+      title: document.getElementById("t-title").value,
+      task_type: document.getElementById("t-type").value,
+      due_date: due ? new Date(due).toISOString() : null,
+      description: document.getElementById("t-description").value,
+    })});
+    taskModal.classList.add("hidden");
+    LP.showAlert("Task created.", "success");
+    loadTasks();
+  } catch (err) { LP.showAlert("Could not save task: " + err.message, "error"); }
+});
+
+loadTasks();
+</script>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · {{ app_name }}{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+
+<div class="grid grid-4" id="stat-cards">
+  <div class="loading">Loading stats...</div>
+</div>
+
+<div class="grid grid-2 mt-24">
+  <div class="card">
+    <div class="card-title">Lead Status Distribution</div>
+    <div class="chart-wrap"><canvas id="chart-status"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Lead Score Distribution</div>
+    <div class="chart-wrap"><canvas id="chart-score"></canvas></div>
+  </div>
+</div>
+
+<div class="grid grid-2 mt-24">
+  <div class="card">
+    <div class="card-title">Lead Source Distribution</div>
+    <div class="chart-wrap"><canvas id="chart-source"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">AI Provider Status</div>
+    <div id="provider-status-list">
+      <div class="loading">Loading providers...</div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-24">
+  <div class="card-title">Recent Activity</div>
+  <div id="recent-activity">
+    <div class="loading">Loading recent activity...</div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadDashboard() {
+  try {
+    const stats = await LP.api("/api/dashboard/stats");
+    renderStatCards(stats);
+    renderStatusChart(stats.status_distribution);
+    renderScoreChart(stats.score_distribution);
+    renderSourceChart(stats.source_distribution);
+    renderActivity(stats.recent_activity);
+  } catch (err) {
+    LP.showAlert("Could not load dashboard stats: " + err.message, "error");
+    document.getElementById("stat-cards").innerHTML =
+      '<div class="empty-state">Could not load dashboard data.</div>';
+  }
+
+  try {
+    const providers = await LP.api("/api/ai/providers");
+    renderProviders(providers);
+  } catch (err) {
+    document.getElementById("provider-status-list").innerHTML =
+      '<div class="empty-state">Could not load provider status.</div>';
+  }
+}
+
+function statCard(label, value, sub) {
+  return `<div class="card stat-card">
+    <div class="stat-label">${label}</div>
+    <div class="stat-value">${value}</div>
+    <div class="stat-sub">${sub || ""}</div>
+  </div>`;
+}
+
+function renderStatCards(s) {
+  const html = [
+    statCard("Total Leads", s.total_leads, "All leads in the system"),
+    statCard("Hot Leads", s.hot_leads, "Score 70-100"),
+    statCard("Warm Leads", s.warm_leads, "Score 40-69"),
+    statCard("Cold Leads", s.cold_leads, "Score 0-39"),
+    statCard("New Leads", s.new_leads, "Status: New"),
+    statCard("Qualified Leads", s.qualified_leads, "Status: Qualified"),
+    statCard("Won Leads", s.won_leads, "Status: Won"),
+    statCard("Lost Leads", s.lost_leads, "Status: Lost"),
+    statCard("Pending Tasks", s.pending_tasks, "Not yet completed"),
+    statCard("Active Workflows", s.active_workflows, "Enabled automations"),
+  ].join("");
+  document.getElementById("stat-cards").innerHTML = html;
+}
+
+function renderActivity(items) {
+  const el = document.getElementById("recent-activity");
+  if (!items || items.length === 0) {
+    el.innerHTML = '<div class="empty-state">No recent activity yet. Add an interaction to a lead to see it here.</div>';
+    return;
+  }
+  el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Lead</th><th>Activity</th><th>When</th></tr></thead><tbody>
+    ${items.map(i => `<tr>
+      <td><a href="/leads/${i.lead_id}">Lead #${i.lead_id}</a></td>
+      <td>${LP.escapeHtml(i.description)}</td>
+      <td>${LP.formatDateTime(i.timestamp)}</td>
+    </tr>`).join("")}
+  </tbody></table></div>`;
+}
+
+function renderProviders(p) {
+  const el = document.getElementById("provider-status-list");
+  el.innerHTML = p.providers.map(pr => `
+    <div class="flex-between" style="padding:8px 0;border-bottom:1px solid var(--border)">
+      <span>${LP.escapeHtml(pr.display_name)}</span>
+      <span class="badge ${pr.configured ? "badge-success" : "badge-neutral"}">${pr.configured ? "Configured" : "Not Configured"}</span>
+    </div>`).join("") + `<div class="text-faint text-sm mt-16">Primary provider: ${LP.escapeHtml(p.primary || "none")}</div>`;
+}
+
+let statusChart, scoreChart, sourceChart;
+const palette = ["#6c8bff", "#21d19f", "#ffb454", "#ff6b6b", "#9b8cff", "#54d6ff", "#f472b6", "#a3e635"];
+
+function renderStatusChart(dist) {
+  const ctx = document.getElementById("chart-status");
+  const labels = Object.keys(dist);
+  const data = Object.values(dist);
+  if (statusChart) statusChart.destroy();
+  if (labels.length === 0) { ctx.parentElement.innerHTML = '<div class="empty-state">No lead data yet.</div>'; return; }
+  statusChart = new Chart(ctx, {
+    type: "doughnut",
+    data: { labels, datasets: [{ data, backgroundColor: palette }] },
+    options: { plugins: { legend: { position: "bottom", labels: { color: "#94a1c2", boxWidth: 12 } } } },
+  });
+}
+
+function renderScoreChart(dist) {
+  const ctx = document.getElementById("chart-score");
+  const labels = Object.keys(dist);
+  const data = Object.values(dist);
+  if (scoreChart) scoreChart.destroy();
+  scoreChart = new Chart(ctx, {
+    type: "bar",
+    data: { labels, datasets: [{ data, backgroundColor: ["#6c8bff", "#ffb454", "#ff6b6b"] }] },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: "#94a1c2" }, grid: { color: "#2a3550" } },
+        y: { ticks: { color: "#94a1c2" }, grid: { color: "#2a3550" }, beginAtZero: true },
+      },
+    },
+  });
+}
+
+function renderSourceChart(dist) {
+  const ctx = document.getElementById("chart-source");
+  const labels = Object.keys(dist);
+  const data = Object.values(dist);
+  if (sourceChart) sourceChart.destroy();
+  if (labels.length === 0) { ctx.parentElement.innerHTML = '<div class="empty-state">No lead source data yet.</div>'; return; }
+  sourceChart = new Chart(ctx, {
+    type: "pie",
+    data: { labels, datasets: [{ data, backgroundColor: palette }] },
+    options: { plugins: { legend: { position: "bottom", labels: { color: "#94a1c2", boxWidth: 12 } } } },
+  });
+}
+
+loadDashboard();
+</script>
+{% endblock %}

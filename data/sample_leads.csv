@@ -1,0 +1,11 @@
+first_name,last_name,email,phone,job_title,company,industry,company_size,location,website,source,notes
+Sarah,Whitfield,sarah.whitfield@brightfieldtech.example,555-0101,VP of Sales,Brightfield Technologies,Software,201-500,"Denver, CO",https://brightfieldtech.example,Referral,Met at SaaS Connect conference; very engaged.
+Marcus,Chen,marcus.chen@novapeaklogistics.example,555-0102,Director of Operations,NovaPeak Logistics,Logistics,501-1000,"Chicago, IL",https://novapeaklogistics.example,Website,Downloaded whitepaper on route optimization.
+Elena,Petrova,elena.petrova@brightwaveretail.example,555-0103,Head of Ecommerce,Brightwave Retail Group,Retail,1000+,"Miami, FL",https://brightwaveretail.example,LinkedIn,Connected after commenting on a LinkedIn post about CRM automation.
+Tomasz,Nowak,tomasz.nowak@ironclad-manufacturing.example,555-0104,Plant Manager,Ironclad Manufacturing Co,Manufacturing,51-200,"Pittsburgh, PA",https://ironclad-manufacturing.example,Trade Show,Picked up brochure at industrial expo booth.
+Amara,Okafor,amara.okafor@sunridgehealth.example,555-0105,Chief Information Officer,Sunridge Health Partners,Healthcare,201-500,"Austin, TX",https://sunridgehealth.example,Cold Outreach,Responded positively to initial cold email.
+Liam,O'Sullivan,liam.osullivan@greenharborenergy.example,555-0106,Procurement Manager,Green Harbor Energy,Energy,501-1000,"Boston, MA",https://greenharborenergy.example,Webinar,Attended our sustainability tech webinar.
+Priya,Raman,priya.raman@vertexfintech.example,555-0107,Founder & CEO,Vertex FinTech Labs,Financial Services,11-50,"San Francisco, CA",https://vertexfintech.example,Referral,Warm intro from existing customer.
+Diego,Fernandez,diego.fernandez@coastalbuildgroup.example,555-0108,VP of Construction,Coastal Build Group,Construction,201-500,"San Diego, CA",https://coastalbuildgroup.example,Website,Requested a demo through the contact form.
+Grace,Kim,grace.kim@lumensoftware.example,555-0109,Product Marketing Manager,Lumen Software Inc,Software,51-200,"Seattle, WA",https://lumensoftware.example,LinkedIn,Engaged with several posts about lead automation.
+Hassan,Ali,hassan.ali@atlasglobaltrade.example,555-0110,Regional Sales Director,Atlas Global Trade,Import/Export,1000+,"Houston, TX",https://atlasglobaltrade.example,Cold Outreach,No response to first two outreach attempts.

@@ -1,0 +1,31 @@
+# LeadPilot Nexus - Render Blueprint
+# Deploy this repository on Render as a Web Service (NOT a Static Site).
+# See README.md for full deployment instructions.
+
+services:
+  - type: web
+    name: leadpilot-nexus
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: AI_PROVIDER_PRIORITY
+        value: openai,anthropic,gemini,groq
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: DATABASE_URL
+        value: sqlite:///./data/leadpilot.db
+      - key: PYTHON_VERSION
+        value: 3.11.9

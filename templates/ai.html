@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}AI Analysis · {{ app_name }}{% endblock %}
+{% block page_title %}AI Analysis Workspace{% endblock %}
+{% block content %}
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-title">1. Select a Lead</div>
+    <div class="field">
+      <input type="text" id="lead-search" placeholder="Search leads..." />
+    </div>
+    <select id="lead-select" size="8" style="height:220px"></select>
+  </div>
+
+  <div class="card">
+    <div class="card-title">2. Choose AI Action</div>
+    <div class="pill-group mb-16" id="action-pills">
+      <button class="pill active" data-action="full_analysis">Full Analysis</button>
+      <button class="pill" data-action="score">Lead Score</button>
+      <button class="pill" data-action="outreach">Outreach</button>
+      <button class="pill" data-action="followup">Follow-Up</button>
+      <button class="pill" data-action="summary">Summary</button>
+      <button class="pill" data-action="next_action">Next Action</button>
+    </div>
+
+    <div id="outreach-options" style="display:none">
+      <div class="form-row">
+        <div class="field"><label>Channel</label>
+          <select id="opt-channel">
+            <option>Email</option><option>LinkedIn message</option><option>Short follow-up</option>
+            <option>Sales introduction</option><option>Product pitch</option>
+          </select>
+        </div>
+        <div class="field"><label>Tone</label>
+          <select id="opt-tone"><option>Professional</option><option>Friendly</option><option>Concise</option><option>Persuasive</option></select>
+        </div>
+      </div>
+      <div class="field"><label>Length</label>
+        <select id="opt-length"><option>Short</option><option selected>Medium</option><option>Long</option></select>
+      </div>
+    </div>
+
+    <div class="card-title mt-16">3. Select Provider</div>
+    <div class="pill-group" id="provider-pills">
+      <button class="pill active" data-provider="auto">Auto (Failover)</button>
+      <button class="pill" data-provider="openai">OpenAI</button>
+      <button class="pill" data-provider="anthropic">Claude</button>
+      <button class="pill" data-provider="gemini">Gemini</button>
+      <button class="pill" data-provider="groq">Groq</button>
+    </div>
+
+    <button class="btn btn-block mt-24" id="btn-run-ai">Run AI Action</button>
+  </div>
+</div>
+
+<div class="card mt-16">
+  <div class="card-title">Result</div>
+  <div id="ai-status" class="text-dim text-sm mb-16">Select a lead and action, then click "Run AI Action".</div>
+  <div id="ai-result"></div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/ai.js"></script>
+{% endblock %}

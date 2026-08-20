@@ -1,0 +1,50 @@
+# Environment / secrets
+.env
+.env.local
+.env.*.local
+
+# Python
+venv/
+env/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# Database
+*.sqlite3
+*.db
+*.db-journal
+data/*.db
+data/*.sqlite3
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+
+# Node (if any frontend tooling is added later)
+node_modules/
+
+# Misc
+*.bak
+*.tmp
+.coverage
+htmlcov/

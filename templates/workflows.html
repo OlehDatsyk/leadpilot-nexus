@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Workflows · {{ app_name }}{% endblock %}
+{% block page_title %}Workflow Automation{% endblock %}
+{% block content %}
+
+<div class="section-header">
+  <div class="section-title">Workflows</div>
+  <button class="btn" id="btn-new-workflow">+ Create Workflow</button>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Name</th><th>Trigger</th><th>Status</th><th>Last Run</th><th>Runs</th><th>Success Rate</th><th>Actions</th></tr>
+      </thead>
+      <tbody id="workflows-tbody">
+        <tr><td colspan="7" class="loading">Loading workflows...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mt-16">
+  <div class="card-title">Automation Log (Recent Workflow Runs)</div>
+  <div id="runs-log"><div class="loading">Loading...</div></div>
+</div>
+
+<!-- Workflow Builder Modal -->
+<div class="modal-backdrop hidden" id="workflow-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header">
+      <div class="modal-title" id="workflow-modal-title">Create Workflow</div>
+      <button class="modal-close" id="workflow-modal-close">&times;</button>
+    </div>
+    <input type="hidden" id="w-id" />
+    <div class="form-row">
+      <div class="field"><label>Workflow Name</label><input type="text" id="w-name" required /></div>
+      <div class="field"><label>Trigger Type</label>
+        <select id="w-trigger">
+          <option value="manual">Manual</option>
+          <option value="lead_created">Lead Created</option>
+          <option value="inactive_lead">Lead Inactive</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>Description</label><textarea id="w-description"></textarea></div>
+
+    <div class="card-title mt-16">Workflow Steps</div>
+    <div id="steps-container"></div>
+    <div class="pill-group mt-8">
+      <button type="button" class="pill" onclick="addStep('trigger')">+ Trigger</button>
+      <button type="button" class="pill" onclick="addStep('condition')">+ Condition</button>
+      <button type="button" class="pill" onclick="addStep('ai_action')">+ AI Action</button>
+      <button type="button" class="pill" onclick="addStep('data_action')">+ Data Action</button>
+    </div>
+
+    <div class="flex-gap mt-24" style="justify-content:flex-end">
+      <button type="button" class="btn btn-ghost" id="workflow-cancel-btn">Cancel</button>
+      <button type="button" class="btn" id="workflow-save-btn">Save Workflow</button>
+    </div>
+  </div>
+</div>
+
+<!-- Run Now Modal -->
+<div class="modal-backdrop hidden" id="run-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Run Workflow</div>
+      <button class="modal-close" id="run-modal-close">&times;</button>
+    </div>
+    <input type="hidden" id="run-workflow-id" />
+    <div class="field">
+      <label>Lead (optional - required for workflows that use AI actions)</label>
+      <select id="run-lead-select"><option value="">- No specific lead -</option></select>
+    </div>
+    <div id="run-result" class="mt-16"></div>
+    <div class="flex-gap mt-16" style="justify-content:flex-end">
+      <button type="button" class="btn btn-ghost" id="run-cancel-btn">Close</button>
+      <button type="button" class="btn" id="run-submit-btn">Run Now</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/workflows.js"></script>
+{% endblock %}

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>{% block title %}{{ app_name }}{% endblock %}</title>
+<link rel="stylesheet" href="/static/css/style.css" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-mark">LN</div>
+      <div class="brand-text">
+        <div class="brand-title">LeadPilot</div>
+        <div class="brand-subtitle">Nexus</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="/" class="nav-link" data-nav="dashboard"><span class="nav-icon">&#9635;</span> Dashboard</a>
+      <a href="/leads" class="nav-link" data-nav="leads"><span class="nav-icon">&#9776;</span> Leads</a>
+      <a href="/ai" class="nav-link" data-nav="ai"><span class="nav-icon">&#10022;</span> AI Analysis</a>
+      <a href="/workflows" class="nav-link" data-nav="workflows"><span class="nav-icon">&#8635;</span> Workflows</a>
+      <a href="/tasks" class="nav-link" data-nav="tasks"><span class="nav-icon">&#10003;</span> Tasks</a>
+      <a href="/interactions" class="nav-link" data-nav="interactions"><span class="nav-icon">&#9993;</span> Interactions</a>
+      <a href="/providers" class="nav-link" data-nav="providers"><span class="nav-icon">&#9889;</span> AI Providers</a>
+      <a href="/settings" class="nav-link" data-nav="settings"><span class="nav-icon">&#9881;</span> Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="footer-line">LeadPilot Nexus v1.0</div>
+      <div class="footer-line">Was made by Oleh Datsyk</div>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
+      <div class="topbar-actions">
+        <a href="/docs" target="_blank" class="btn btn-ghost btn-sm">API Docs</a>
+      </div>
+    </header>
+    <main class="content">
+      <div id="global-alert" class="alert hidden"></div>
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+{% block scripts %}{% endblock %}
+<script>
+  (function () {
+    var path = window.location.pathname;
+    var section = "dashboard";
+    if (path.startsWith("/leads")) section = "leads";
+    else if (path.startsWith("/ai")) section = "ai";
+    else if (path.startsWith("/workflows")) section = "workflows";
+    else if (path.startsWith("/tasks")) section = "tasks";
+    else if (path.startsWith("/interactions")) section = "interactions";
+    else if (path.startsWith("/providers")) section = "providers";
+    else if (path.startsWith("/settings")) section = "settings";
+    var link = document.querySelector('[data-nav="' + section + '"]');
+    if (link) link.classList.add("active");
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Settings · {{ app_name }}{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block content %}
+
+<div class="card mb-16">
+  <div class="card-title">About This Application</div>
+  <dl class="kv-list">
+    <dt>Application</dt><dd>{{ app_name }}</dd>
+    <dt>Author</dt><dd>{{ author }}</dd>
+    <dt>Description</dt><dd>AI-powered lead management and sales automation platform with multi-provider AI support.</dd>
+  </dl>
+</div>
+
+<div class="card mb-16">
+  <div class="card-title">Configuration</div>
+  <p class="text-dim text-sm">
+    AI provider API keys and database connection settings are configured through environment
+    variables (a local <code>.env</code> file, or Environment Variables on Render). They are
+    never stored in the database and never exposed to the browser. See the project README for
+    the full list of supported variables.
+  </p>
+</div>
+
+<div class="card">
+  <div class="card-title">Links</div>
+  <div class="flex-gap">
+    <a class="btn btn-secondary btn-sm" href="/docs" target="_blank">API Documentation (/docs)</a>
+    <a class="btn btn-secondary btn-sm" href="/redoc" target="_blank">ReDoc (/redoc)</a>
+    <a class="btn btn-secondary btn-sm" href="/api/health" target="_blank">Health Check</a>
+  </div>
+</div>
+
+{% endblock %}
