@@ -1,5 +1,9 @@
 # LeadPilot Nexus
 
+> **Live demo:** [leadpilot-nexus.onrender.com](https://leadpilot-nexus.onrender.com) · **Repository:** [OlehDatsyk/leadpilot-nexus](https://github.com/OlehDatsyk/leadpilot-nexus)
+>
+> Hosted on Render's free plan, so the first visit after a quiet spell can take up to a minute while the service wakes up.
+
 **AI-powered lead management and sales automation platform with multi-provider AI support.**
 
 Author: **Oleh Datsyk**
