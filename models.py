@@ -21,7 +21,8 @@ from database import Base
 
 
 def utcnow() -> datetime.datetime:
-    return datetime.datetime.utcnow()
+    """Current UTC time as a naive datetime, matching the stored columns."""
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
 
 
 class LeadStatus(str, enum.Enum):
