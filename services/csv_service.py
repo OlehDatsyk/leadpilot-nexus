@@ -70,7 +70,20 @@ def import_leads_from_csv(db: Session, file_obj: IO[bytes]) -> schemas.CSVImport
     skipped = 0
     errors: list[str] = []
 
-    for row_number, row in enumerate(reader, start=2):  # header is row 1
+    row_number = 1  # header is row 1
+    while True:
+        row_number += 1
+        try:
+            row = next(reader)
+        except StopIteration:
+            break
+        except csv.Error as exc:
+            # e.g. a field over the csv module's size limit: the reader
+            # resumes at the next record, so skip just this one.
+            skipped += 1
+            errors.append(f"Row {row_number}: could not be parsed ({exc}), skipped.")
+            continue
+
         if row_number - 1 > settings.max_csv_rows:
             errors.append(
                 f"Row {row_number}: import limit of {settings.max_csv_rows} rows reached, "

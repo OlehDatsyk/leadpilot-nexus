@@ -102,6 +102,20 @@ def test_csv_import_skips_invalid_rows(client):
     assert body["skipped"] == 1
 
 
+def test_csv_import_skips_unparseable_row_and_continues(client):
+    # A field over the csv module's 128 KiB limit makes the reader raise
+    # csv.Error; that row is skipped and the rows after it still import.
+    oversized = "x" * 200_000
+    csv_content = f"first_name,notes\nAna,{oversized}\nBob,ok\nCid,ok\n"
+    files = {"file": ("leads.csv", csv_content, "text/csv")}
+    response = client.post("/api/leads/import", files=files)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["imported"] == 2
+    assert body["skipped"] == 1
+    assert body["errors"][0].startswith("Row 2: could not be parsed")
+
+
 def test_csv_import_rejects_non_csv(client):
     files = {"file": ("leads.txt", "not a csv", "text/plain")}
     response = client.post("/api/leads/import", files=files)
