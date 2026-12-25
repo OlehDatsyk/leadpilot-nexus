@@ -478,3 +478,7 @@ Python/FastAPI backend.
 **Oleh Datsyk**
 Project: **LeadPilot Nexus**
 "AI-powered lead management and sales automation platform with multi-provider AI support."
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright (c) 2026 Oleh Datsyk.
