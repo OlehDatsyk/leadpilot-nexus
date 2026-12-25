@@ -344,6 +344,7 @@ pytest
 
 Tests do not require any AI API keys - the AI router's failover logic is tested with mocked
 provider classes, and a temporary SQLite database is used for every test run.
+GitHub Actions runs them on every push to `main` and every pull request.
 
 ## GitHub Setup
 
