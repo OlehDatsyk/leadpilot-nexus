@@ -29,7 +29,6 @@ exactly what happened.
 """
 from __future__ import annotations
 
-import datetime
 from typing import Any, Optional
 
 from sqlalchemy.orm import Session
@@ -49,7 +48,7 @@ def _build_context(lead: Optional[models.Lead]) -> dict[str, Any]:
     inactive_days = 0
     reference = lead.last_contacted_at or lead.created_at
     if reference:
-        inactive_days = (datetime.datetime.utcnow() - reference).days
+        inactive_days = (models.utcnow() - reference).days
     return {
         "lead_id": lead.id,
         "score": lead.score,

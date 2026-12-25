@@ -6,7 +6,6 @@ and makes the data-access layer easy to test in isolation.
 """
 from __future__ import annotations
 
-import datetime
 import json
 from typing import Optional
 
@@ -84,7 +83,7 @@ def update_lead(db: Session, lead: models.Lead, data: schemas.LeadUpdate) -> mod
     updates = data.model_dump(exclude_unset=True)
     for key, value in updates.items():
         setattr(lead, key, value)
-    lead.updated_at = datetime.datetime.utcnow()
+    lead.updated_at = models.utcnow()
     db.commit()
     db.refresh(lead)
     return lead
@@ -96,7 +95,7 @@ def delete_lead(db: Session, lead: models.Lead) -> None:
 
 
 def touch_last_contacted(db: Session, lead: models.Lead) -> None:
-    lead.last_contacted_at = datetime.datetime.utcnow()
+    lead.last_contacted_at = models.utcnow()
     db.commit()
 
 
@@ -108,7 +107,7 @@ def create_interaction(db: Session, data: schemas.InteractionCreate) -> models.I
     db.add(interaction)
     lead = db.get(models.Lead, data.lead_id)
     if lead is not None:
-        lead.last_contacted_at = datetime.datetime.utcnow()
+        lead.last_contacted_at = models.utcnow()
     db.commit()
     db.refresh(interaction)
     return interaction
@@ -255,7 +254,7 @@ def finish_workflow_run(
 ) -> models.WorkflowRun:
     run.status = status
     run.result = result
-    run.completed_at = datetime.datetime.utcnow()
+    run.completed_at = models.utcnow()
     db.commit()
     db.refresh(run)
     return run

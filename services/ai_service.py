@@ -14,7 +14,6 @@ summary, next action, classification) has a `run_*` function here that:
 """
 from __future__ import annotations
 
-import datetime
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -134,7 +133,7 @@ def run_lead_scoring(db: Session, lead: models.Lead, provider: str = "auto") -> 
                 classification = "Hot" if score >= 70 else "Warm" if score >= 40 else "Cold"
         if classification in {"Cold", "Warm", "Hot"}:
             lead.classification = classification
-        lead.updated_at = datetime.datetime.utcnow()
+        lead.updated_at = models.utcnow()
         db.commit()
 
     return _persist(db, lead, "score", result, score=lead.score if result.success else None)
@@ -163,7 +162,7 @@ def run_followup_generation(
     length: str = "Medium",
 ) -> AIFeatureResult:
     reference = lead.last_contacted_at or lead.created_at
-    days_since = (datetime.datetime.utcnow() - reference).days if reference else 0
+    days_since = (models.utcnow() - reference).days if reference else 0
 
     if not previous_message:
         analyses = crud.list_ai_analyses(db, lead.id)
@@ -204,7 +203,7 @@ def run_lead_classification(db: Session, lead: models.Lead, provider: str = "aut
         stage = result.data.get("stage")
         if stage in prompts.CLASSIFICATION_STAGES:
             lead.status = stage
-            lead.updated_at = datetime.datetime.utcnow()
+            lead.updated_at = models.utcnow()
             db.commit()
 
     return _persist(db, lead, "classification", result)
